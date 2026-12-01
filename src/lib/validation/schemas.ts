@@ -1,0 +1,214 @@
+import { z } from 'zod';
+
+export const legalProvisionSchema = z.enum(['crpc_133', 'bnss_152', 'crpc_145', 'bnss_164']);
+export const caseCategorySchema = z.enum(['public_nuisance', 'land_water_dispute']);
+export const userRoleSchema = z.enum(['operator', 'io_si', 'sho', 'co', 'sp', 'admin']);
+export const workflowStatusSchema = z.enum([
+  'new_case',
+  'draft',
+  'inquiry_in_progress',
+  'report_prepared',
+  'submitted_to_sho',
+  'sho_verified',
+  'co_reviewed',
+  'forwarded_to_magistrate',
+  'final_record',
+  'returned_for_correction',
+  'rejected_closed',
+]);
+
+export const partyInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  party_role: z.string().min(1),
+  name: z.string().trim().min(2, 'Name is required').max(200),
+  father_or_husband_name: z.string().trim().max(200).optional().nullable(),
+  father_name: z.string().trim().max(200).optional().nullable(),
+  age: z.coerce.number().int().min(0).max(125).optional().nullable(),
+  address: z.string().trim().min(2, 'Address is required').max(500),
+  mobile: z.string().trim().max(20).optional().nullable(),
+  occupation: z.string().trim().max(150).optional().nullable(),
+  nature_of_involvement: z.string().trim().max(500).optional().nullable(),
+  statement_summary: z.string().trim().max(2000).optional().nullable(),
+  is_primary: z.boolean().optional().default(true),
+});
+
+export const disputedPropertySchema = z.object({
+  village_mohalla: z.string().trim().max(200).optional().nullable(),
+  gram_panchayat: z.string().trim().max(200).optional().nullable(),
+  tehsil: z.string().trim().max(200).optional().nullable(),
+  khasra_number: z.string().trim().max(100).optional().nullable(),
+  khata_number: z.string().trim().max(100).optional().nullable(),
+  gata_number: z.string().trim().max(100).optional().nullable(),
+  total_area: z.string().trim().max(100).optional().nullable(),
+  nature_of_land: z.string().trim().max(200).optional().nullable(),
+  land_classification: z.string().trim().max(200).optional().nullable(),
+  land_use_type: z
+    .enum(['agricultural', 'residential', 'commercial', 'public_land', 'water_body', 'mixed'])
+    .optional()
+    .nullable(),
+  boundary_north: z.string().trim().max(200).optional().nullable(),
+  boundary_south: z.string().trim().max(200).optional().nullable(),
+  boundary_east: z.string().trim().max(200).optional().nullable(),
+  boundary_west: z.string().trim().max(200).optional().nullable(),
+  adjacent_property_details: z.string().trim().max(500).optional().nullable(),
+  construction_exists: z.boolean().optional().default(false),
+  construction_details: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const spotInspectionSchema = z.object({
+  id: z.string().uuid().optional(),
+  inspection_datetime: z.string().optional().nullable(),
+  exact_location: z.string().trim().max(500).optional().nullable(),
+  village_mohalla: z.string().trim().max(200).optional().nullable(),
+  gram_panchayat: z.string().trim().max(200).optional().nullable(),
+  tehsil: z.string().trim().max(200).optional().nullable(),
+  nature_of_land_or_place: z.string().trim().max(300).optional().nullable(),
+  obstruction_or_nuisance_details: z.string().trim().max(2000).optional().nullable(),
+  approximate_dimensions: z.string().trim().max(200).optional().nullable(),
+  effect_on_general_public: z.string().trim().max(1500).optional().nullable(),
+  affected_persons_count: z.coerce.number().int().min(0).optional().nullable(),
+  is_nuisance_continuing: z.boolean().optional().default(false),
+  immediate_preventive_action_needed: z.boolean().optional().default(false),
+  police_team_members: z.array(z.string()).optional().default([]),
+  both_parties_present: z.boolean().optional().default(false),
+  independent_witnesses_present: z.boolean().optional().default(false),
+  physical_condition_of_land: z.string().trim().max(1500).optional().nullable(),
+  boundary_markings: z.string().trim().max(500).optional().nullable(),
+  crop_details: z.string().trim().max(500).optional().nullable(),
+  construction_details: z.string().trim().max(500).optional().nullable(),
+  nearby_persons_summary: z.string().trim().max(1500).optional().nullable(),
+});
+
+export const witnessDetailSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(2).max(200),
+  father_or_husband_name: z.string().trim().max(200).optional().nullable(),
+  age: z.coerce.number().int().min(0).max(125).optional().nullable(),
+  address: z.string().trim().max(500).optional().nullable(),
+  mobile: z.string().trim().max(20).optional().nullable(),
+  occupation: z.string().trim().max(150).optional().nullable(),
+  witness_type: z
+    .enum(['independent', 'complainant_side', 'opposite_side', 'official', 'revenue'])
+    .default('independent'),
+  present_at_spot_inspection: z.boolean().default(false),
+});
+
+export const witnessStatementSchema = z.object({
+  id: z.string().uuid().optional(),
+  witness_id: z.string().uuid().optional().nullable(),
+  speaker_name: z.string().trim().min(2).max(200),
+  speaker_role: z.enum([
+    'complainant',
+    'first_party',
+    'opposite_party',
+    'second_party',
+    'witness',
+    'nearby_resident',
+  ]),
+  statement_date: z.string().optional().nullable(),
+  statement_text_hi: z.string().trim().min(5, 'Statement text is required').max(5000),
+  statement_text_raw: z.string().trim().max(5000).optional().nullable(),
+});
+
+export const policeFindingsSchema = z.object({
+  facts_verified: z.string().trim().max(4000).optional().nullable(),
+  statements_recorded_summary: z.string().trim().max(4000).optional().nullable(),
+  nature_and_extent_of_nuisance: z.string().trim().max(2000).optional().nullable(),
+  impact_on_public: z.string().trim().max(2000).optional().nullable(),
+  public_right_involved: z.boolean().optional().default(false),
+  complaint_supported_by_evidence: z.boolean().optional().default(false),
+  preventive_action_taken: z.string().trim().max(2000).optional().nullable(),
+  recommendation_with_reasons: z.string().trim().max(3000).optional().nullable(),
+  conclusion_hi: z.string().trim().max(4000).optional().nullable(),
+});
+
+export const casePayloadSchema = z.object({
+  district_id: z.string().uuid(),
+  police_station_id: z.string().uuid(),
+  case_category: caseCategorySchema,
+  applicable_provision: legalProvisionSchema,
+  provision_rationale: z.string().trim().max(1000).optional().nullable(),
+  gd_entry_number: z.string().trim().min(1, 'GD entry number is required').max(100),
+  gd_entry_date: z.string().optional().nullable(),
+  complaint_number: z.string().trim().min(1, 'Complaint number is required').max(100),
+  complaint_date: z.string().min(4, 'Complaint date is required'),
+  inquiry_date: z.string().optional().nullable(),
+  reporting_officer_name: z.string().trim().min(2, 'Reporting officer name is required').max(200),
+  reporting_officer_designation: z.string().trim().min(2, 'Designation is required').max(150),
+  magistrate_court_name: z.string().trim().max(250).optional().nullable(),
+  nuisance_categories: z.array(z.string()).optional().default([]),
+  dispute_categories: z.array(z.string()).optional().default([]),
+  dispute_history: z.record(z.unknown()).optional().default({}),
+  actual_possession_details: z.record(z.unknown()).optional().default({}),
+  breach_of_peace_assessment: z.record(z.unknown()).optional().default({}),
+  complainants: z.array(partyInputSchema).min(1, 'At least one complainant / first party is required'),
+  opposite_parties: z.array(partyInputSchema).optional().default([]),
+  disputed_property: disputedPropertySchema.optional().nullable(),
+  spot_inspection: spotInspectionSchema.optional().nullable(),
+  witnesses: z.array(witnessDetailSchema).optional().default([]),
+  statements: z.array(witnessStatementSchema).optional().default([]),
+  police_findings: policeFindingsSchema.optional().nullable(),
+});
+
+export const verifyProvisionSchema = z.object({
+  applicable_provision: legalProvisionSchema,
+  provision_rationale: z.string().trim().min(5, 'Rationale is required when verifying legal provision').max(1000),
+});
+
+export const workflowTransitionSchema = z.object({
+  target_status: workflowStatusSchema,
+  remarks: z.string().trim().max(2000).optional(),
+});
+
+export const saveReportSchema = z.object({
+  report_title: z.string().trim().min(3).max(300),
+  applicable_provision: legalProvisionSchema,
+  magistrate_addressed_to: z.string().trim().min(3).max(300),
+  subject_hi: z.string().trim().min(5).max(500),
+  reference_hi: z.string().trim().min(3).max(500),
+  content_sections: z.array(
+    z.object({
+      key: z.string().min(1),
+      heading_hi: z.string().min(1),
+      body_hi: z.string(),
+    })
+  ),
+  content_html: z.string().min(10),
+  content_markdown: z.string().optional().nullable(),
+  change_summary: z.string().trim().max(500).optional().nullable(),
+  is_ai_draft: z.boolean().optional().default(false),
+  mark_ai_reviewed: z.boolean().optional().default(false),
+  finalize: z.boolean().optional().default(false),
+});
+
+export const createUserSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  full_name: z.string().trim().min(2).max(200),
+  full_name_hi: z.string().trim().max(200).optional().nullable(),
+  role: userRoleSchema,
+  designation: z.string().trim().min(2).max(150),
+  designation_hi: z.string().trim().max(150).optional().nullable(),
+  pno_badge_number: z.string().trim().max(50).optional().nullable(),
+  phone: z.string().trim().max(20).optional().nullable(),
+  district_id: z.string().uuid().optional().nullable(),
+  police_station_id: z.string().uuid().optional().nullable(),
+  circle_name: z.string().trim().max(150).optional().nullable(),
+  preferred_language: z.enum(['hi', 'en']).default('hi'),
+});
+
+export const aiAssistantSchema = z.object({
+  mode: z.enum([
+    'polish_hindi',
+    'chronological_arrange',
+    'completeness_check',
+    'inconsistency_check',
+    'summarize_witnesses',
+    'suggest_questions',
+    'senior_officer_summary',
+    'draft_report_section',
+  ]),
+  case_id: z.string().uuid().optional(),
+  input_text: z.string().max(15000).optional(),
+  case_payload: z.record(z.unknown()).optional(),
+});
