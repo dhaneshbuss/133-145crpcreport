@@ -30,11 +30,12 @@ export default function SetupPage() {
             <ul className="space-y-1.5 text-xs">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className={`w-4 h-4 ${pub.isConfigured ? 'text-green-600' : 'text-slate-300'}`} />
-                <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp; <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>
+                <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp;{' '}
+                <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>)
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className={`w-4 h-4 ${hasServiceKey ? 'text-green-600' : 'text-slate-300'}`} />
-                <code>SUPABASE_SERVICE_ROLE_KEY</code> (server-only, for Admin user provisioning)
+                <code>SUPABASE_SERVICE_ROLE_KEY</code> or <code>SUPABASE_SECRET_KEY</code> (server-only, for Admin user provisioning)
               </li>
             </ul>
           </div>

@@ -5,6 +5,7 @@ import { getAdvisoryProvisionNote } from '@/lib/constants/legal';
 import { canTransitionStatus } from '@/lib/constants/workflow';
 import { generateOfficialDocxBuffer } from '@/lib/reports/docx-export';
 import { generateFormalHindiReport } from '@/lib/reports/hindi-report-generator';
+import { getSupabasePublicConfig, getSupabaseServiceRoleKey } from '@/lib/supabase/env';
 import { casePayloadSchema, verifyProvisionSchema } from '@/lib/validation/schemas';
 import type { CaseRecord, Profile } from '@/types/database';
 
@@ -288,5 +289,32 @@ describe('Input Validation Schemas', () => {
       complainants: [],
     });
     expect(bad.success).toBe(false);
+  });
+});
+
+describe('Supabase Env Compatibility', () => {
+  it('accepts NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY', () => {
+    const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const prevPub = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const prevSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevSec = process.env.SUPABASE_SECRET_KEY;
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_key';
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_key';
+
+    const cfg = getSupabasePublicConfig();
+    expect(cfg.isConfigured).toBe(true);
+    expect(cfg.anonKey).toBe('sb_publishable_test_key');
+    expect(getSupabaseServiceRoleKey()).toBe('sb_secret_test_key');
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevPub;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = prevSvc;
+    process.env.SUPABASE_SECRET_KEY = prevSec;
   });
 });

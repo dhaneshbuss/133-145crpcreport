@@ -4,7 +4,10 @@ export function getSupabasePublicConfig(): {
   isConfigured: boolean;
 } {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    '';
 
   const looksLikePlaceholder =
     !url ||
@@ -23,7 +26,10 @@ export function getSupabaseServiceRoleKey(): string | null {
   if (typeof window !== 'undefined') {
     throw new Error('SECURITY VIOLATION: Service role key must never be accessed on the client.');
   }
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '';
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    '';
   if (!key || key.includes('your-supabase-service-role-key')) {
     return null;
   }
