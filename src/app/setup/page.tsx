@@ -2,8 +2,12 @@ import React from 'react';
 import { Shield, Database, KeyRound, CheckCircle2 } from 'lucide-react';
 import { getSupabasePublicConfig, getSupabaseServiceRoleKey } from '@/lib/supabase/env';
 
+export const dynamic = 'force-dynamic';
+
 export default function SetupPage() {
   const pub = getSupabasePublicConfig();
+  const hasUrl = Boolean(pub.url && pub.url.startsWith('http') && !pub.url.includes('your-project-ref'));
+  const hasPublicKey = Boolean(pub.anonKey && !pub.anonKey.includes('your-supabase-anon-key'));
   const hasServiceKey = Boolean(getSupabaseServiceRoleKey());
 
   return (
@@ -20,22 +24,33 @@ export default function SetupPage() {
         <div className="p-6 space-y-5 text-sm text-slate-700">
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
             Production authentication and database access are strictly wired to Supabase (no simulated login or mock data).
-            Configure your Supabase project credentials in <code>.env.local</code> to activate the portal.
+            Configure these variables in <code>.env.local</code> (local) or <strong>Vercel → Settings → Environment Variables</strong> and redeploy.
           </div>
 
           <div className="space-y-2">
             <h2 className="font-bold text-[#0f2544] flex items-center gap-2">
               <KeyRound className="w-4 h-4" /> Required Environment Variables
             </h2>
-            <ul className="space-y-1.5 text-xs">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className={`w-4 h-4 ${pub.isConfigured ? 'text-green-600' : 'text-slate-300'}`} />
-                <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp;{' '}
-                <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>)
+            <ul className="space-y-2 text-xs">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${hasUrl ? 'text-green-600' : 'text-slate-300'}`} />
+                <span className="break-words">
+                  <code>NEXT_PUBLIC_SUPABASE_URL</code> — {hasUrl ? 'Detected' : 'Missing'}
+                </span>
               </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className={`w-4 h-4 ${hasServiceKey ? 'text-green-600' : 'text-slate-300'}`} />
-                <code>SUPABASE_SERVICE_ROLE_KEY</code> or <code>SUPABASE_SECRET_KEY</code> (server-only, for Admin user provisioning)
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${hasPublicKey ? 'text-green-600' : 'text-slate-300'}`} />
+                <span className="break-words">
+                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> or <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> —{' '}
+                  {hasPublicKey ? 'Detected' : 'Missing'}
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${hasServiceKey ? 'text-green-600' : 'text-slate-300'}`} />
+                <span className="break-words">
+                  <code>SUPABASE_SERVICE_ROLE_KEY</code> or <code>SUPABASE_SECRET_KEY</code> (server-only, for Admin user provisioning) —{' '}
+                  {hasServiceKey ? 'Detected' : 'Missing'}
+                </span>
               </li>
             </ul>
           </div>

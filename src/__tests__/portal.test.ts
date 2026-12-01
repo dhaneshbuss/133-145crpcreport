@@ -293,27 +293,34 @@ describe('Input Validation Schemas', () => {
 });
 
 describe('Supabase Env Compatibility', () => {
-  it('accepts NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY', () => {
+  it('accepts NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SECRET_KEY', () => {
     const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const prevPubUrl = process.env.SUPABASE_URL;
     const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const prevPub = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const prevSupPub = process.env.SUPABASE_PUBLISHABLE_KEY;
     const prevSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const prevSec = process.env.SUPABASE_SECRET_KEY;
 
-    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_key';
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test_key';
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_key';
 
     const cfg = getSupabasePublicConfig();
     expect(cfg.isConfigured).toBe(true);
+    expect(cfg.url).toBe('https://example.supabase.co');
     expect(cfg.anonKey).toBe('sb_publishable_test_key');
     expect(getSupabaseServiceRoleKey()).toBe('sb_secret_test_key');
 
     process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    process.env.SUPABASE_URL = prevPubUrl;
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevPub;
+    process.env.SUPABASE_PUBLISHABLE_KEY = prevSupPub;
     process.env.SUPABASE_SERVICE_ROLE_KEY = prevSvc;
     process.env.SUPABASE_SECRET_KEY = prevSec;
   });
