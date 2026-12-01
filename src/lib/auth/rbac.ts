@@ -83,7 +83,13 @@ export interface AuthContext {
   profile: Profile;
 }
 
-export async function getAuthenticatedContext(): Promise<AuthContext | null> {
+export type AuthResolution =
+  | { status: 'ok'; context: AuthContext }
+  | { status: 'unauthenticated' }
+  | { status: 'missing_schema'; message: string }
+  | { status: 'no_profile'; userId: string; email: string; message?: string };
+
+export async function resolveAuthenticatedContext(): Promise<AuthResolution> {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -91,7 +97,7 @@ export async function getAuthenticatedContext(): Promise<AuthContext | null> {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return null;
+    return { status: 'unauthenticated' };
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -101,14 +107,43 @@ export async function getAuthenticatedContext(): Promise<AuthContext | null> {
     .eq('is_active', true)
     .single();
 
-  if (profileError || !profile) {
-    return null;
+  if (profileError) {
+    const msg = profileError.message || '';
+    if (
+      profileError.code === '42P01' ||
+      msg.includes('Could not find the table') ||
+      msg.includes('relation "public.profiles" does not exist')
+    ) {
+      return { status: 'missing_schema', message: msg };
+    }
+    return {
+      status: 'no_profile',
+      userId: user.id,
+      email: user.email ?? '',
+      message: msg,
+    };
+  }
+
+  if (!profile) {
+    return {
+      status: 'no_profile',
+      userId: user.id,
+      email: user.email ?? '',
+    };
   }
 
   return {
-    userId: user.id,
-    profile: profile as unknown as Profile,
+    status: 'ok',
+    context: {
+      userId: user.id,
+      profile: profile as unknown as Profile,
+    },
   };
+}
+
+export async function getAuthenticatedContext(): Promise<AuthContext | null> {
+  const res = await resolveAuthenticatedContext();
+  return res.status === 'ok' ? res.context : null;
 }
 
 export function isWithinJurisdiction(
