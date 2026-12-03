@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  isValidIndianMobile,
+  isValidIsoDate,
+  isValidPersonName,
+  isValidReferenceNumber,
+} from './field-rules';
 
 export const legalProvisionSchema = z.enum(['crpc_133', 'bnss_152', 'crpc_145', 'bnss_164']);
 export const caseCategorySchema = z.enum(['public_nuisance', 'land_water_dispute']);
@@ -17,15 +23,77 @@ export const workflowStatusSchema = z.enum([
   'rejected_closed',
 ]);
 
+const optionalMobileSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || isValidIndianMobile(v), {
+    message:
+      'मोबाइल नंबर ठीक 10 अंकों का होना चाहिए (6-9 से प्रारम्भ) / Mobile must be 10 digits starting with 6-9',
+  });
+
+const personNameSchema = z
+  .string()
+  .trim()
+  .refine((v) => isValidPersonName(v), {
+    message: 'वैध नाम दर्ज करें (अंक या विशेष चिह्न मान्य नहीं) / Enter a valid name without digits',
+  });
+
+const optionalPersonNameSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || isValidPersonName(v), {
+    message: 'वैध नाम दर्ज करें (अंक या विशेष चिह्न मान्य नहीं) / Enter a valid name without digits',
+  });
+
+const optionalAgeSchema = z.preprocess(
+  (v) => (v === '' || v === undefined || v === null ? null : v),
+  z.coerce
+    .number()
+    .int('आयु पूर्ण संख्या में होनी चाहिए')
+    .min(1, 'आयु 1 से 120 वर्ष के बीच होनी चाहिए')
+    .max(120, 'आयु 1 से 120 वर्ष के बीच होनी चाहिए')
+    .nullable()
+);
+
+const requiredPastOrTodayDateSchema = z
+  .string()
+  .trim()
+  .refine((v) => isValidIsoDate(v, { allowFuture: false }), {
+    message: 'वैध दिनांक (YYYY-MM-DD, भविष्य की तिथि नहीं) दर्ज करें / Enter a valid non-future date',
+  });
+
+const optionalPastOrTodayDateSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || isValidIsoDate(v, { allowFuture: false }), {
+    message: 'वैध दिनांक (YYYY-MM-DD, भविष्य की तिथि नहीं) दर्ज करें / Enter a valid non-future date',
+  });
+
+const referenceNumberSchema = z
+  .string()
+  .trim()
+  .refine((v) => isValidReferenceNumber(v), {
+    message: 'वैध संख्या दर्ज करें / Enter a valid alphanumeric reference number',
+  });
+
 export const partyInputSchema = z.object({
   id: z.string().uuid().optional(),
   party_role: z.string().min(1),
-  name: z.string().trim().min(2, 'Name is required').max(200),
-  father_or_husband_name: z.string().trim().max(200).optional().nullable(),
-  father_name: z.string().trim().max(200).optional().nullable(),
-  age: z.coerce.number().int().min(0).max(125).optional().nullable(),
-  address: z.string().trim().min(2, 'Address is required').max(500),
-  mobile: z.string().trim().max(20).optional().nullable(),
+  name: personNameSchema,
+  father_or_husband_name: optionalPersonNameSchema,
+  father_name: optionalPersonNameSchema,
+  age: optionalAgeSchema.optional(),
+  address: z.string().trim().min(3, 'पूरा पता कम से कम 3 अक्षरों का होना चाहिए / Address is required').max(500),
+  mobile: optionalMobileSchema,
   occupation: z.string().trim().max(150).optional().nullable(),
   nature_of_involvement: z.string().trim().max(500).optional().nullable(),
   statement_summary: z.string().trim().max(2000).optional().nullable(),
@@ -66,7 +134,10 @@ export const spotInspectionSchema = z.object({
   obstruction_or_nuisance_details: z.string().trim().max(2000).optional().nullable(),
   approximate_dimensions: z.string().trim().max(200).optional().nullable(),
   effect_on_general_public: z.string().trim().max(1500).optional().nullable(),
-  affected_persons_count: z.coerce.number().int().min(0).optional().nullable(),
+  affected_persons_count: z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? null : v),
+    z.coerce.number().int().min(0).max(1000000).nullable()
+  ).optional(),
   is_nuisance_continuing: z.boolean().optional().default(false),
   immediate_preventive_action_needed: z.boolean().optional().default(false),
   police_team_members: z.array(z.string()).optional().default([]),
@@ -81,11 +152,11 @@ export const spotInspectionSchema = z.object({
 
 export const witnessDetailSchema = z.object({
   id: z.string().uuid().optional(),
-  name: z.string().trim().min(2).max(200),
-  father_or_husband_name: z.string().trim().max(200).optional().nullable(),
-  age: z.coerce.number().int().min(0).max(125).optional().nullable(),
+  name: personNameSchema,
+  father_or_husband_name: optionalPersonNameSchema,
+  age: optionalAgeSchema.optional(),
   address: z.string().trim().max(500).optional().nullable(),
-  mobile: z.string().trim().max(20).optional().nullable(),
+  mobile: optionalMobileSchema,
   occupation: z.string().trim().max(150).optional().nullable(),
   witness_type: z
     .enum(['independent', 'complainant_side', 'opposite_side', 'official', 'revenue'])
@@ -96,7 +167,7 @@ export const witnessDetailSchema = z.object({
 export const witnessStatementSchema = z.object({
   id: z.string().uuid().optional(),
   witness_id: z.string().uuid().optional().nullable(),
-  speaker_name: z.string().trim().min(2).max(200),
+  speaker_name: personNameSchema,
   speaker_role: z.enum([
     'complainant',
     'first_party',
@@ -105,8 +176,8 @@ export const witnessStatementSchema = z.object({
     'witness',
     'nearby_resident',
   ]),
-  statement_date: z.string().optional().nullable(),
-  statement_text_hi: z.string().trim().min(5, 'Statement text is required').max(5000),
+  statement_date: optionalPastOrTodayDateSchema,
+  statement_text_hi: z.string().trim().min(5, 'बयान कम से कम 5 अक्षरों का होना चाहिए / Statement text is required').max(5000),
   statement_text_raw: z.string().trim().max(5000).optional().nullable(),
 });
 
@@ -128,12 +199,12 @@ export const casePayloadSchema = z.object({
   case_category: caseCategorySchema,
   applicable_provision: legalProvisionSchema,
   provision_rationale: z.string().trim().max(1000).optional().nullable(),
-  gd_entry_number: z.string().trim().min(1, 'GD entry number is required').max(100),
-  gd_entry_date: z.string().optional().nullable(),
-  complaint_number: z.string().trim().min(1, 'Complaint number is required').max(100),
-  complaint_date: z.string().min(4, 'Complaint date is required'),
-  inquiry_date: z.string().optional().nullable(),
-  reporting_officer_name: z.string().trim().min(2, 'Reporting officer name is required').max(200),
+  gd_entry_number: referenceNumberSchema,
+  gd_entry_date: optionalPastOrTodayDateSchema,
+  complaint_number: referenceNumberSchema,
+  complaint_date: requiredPastOrTodayDateSchema,
+  inquiry_date: optionalPastOrTodayDateSchema,
+  reporting_officer_name: personNameSchema,
   reporting_officer_designation: z.string().trim().min(2, 'Designation is required').max(150),
   magistrate_court_name: z.string().trim().max(250).optional().nullable(),
   nuisance_categories: z.array(z.string()).optional().default([]),
@@ -182,15 +253,15 @@ export const saveReportSchema = z.object({
 });
 
 export const createUserSchema = z.object({
-  email: z.string().email(),
+  email: z.string().email('वैध ईमेल पता दर्ज करें / Enter a valid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  full_name: z.string().trim().min(2).max(200),
-  full_name_hi: z.string().trim().max(200).optional().nullable(),
+  full_name: personNameSchema,
+  full_name_hi: optionalPersonNameSchema,
   role: userRoleSchema,
   designation: z.string().trim().min(2).max(150),
   designation_hi: z.string().trim().max(150).optional().nullable(),
   pno_badge_number: z.string().trim().max(50).optional().nullable(),
-  phone: z.string().trim().max(20).optional().nullable(),
+  phone: optionalMobileSchema,
   district_id: z.string().uuid().optional().nullable(),
   police_station_id: z.string().uuid().optional().nullable(),
   circle_name: z.string().trim().max(150).optional().nullable(),

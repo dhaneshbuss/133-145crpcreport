@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Plus, Search, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { ROLE_LABELS } from '@/lib/constants/workflow';
+import { isValidIndianMobile, isValidPersonName, sanitizeMobileInput } from '@/lib/validation/field-rules';
 import type { District, PoliceStation, Profile, UserRole } from '@/types/database';
 
 export function AdminUsersClient({
@@ -55,9 +56,17 @@ export function AdminUsersClient({
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCreating(true);
     setError(null);
     setMessage(null);
+    if (!isValidPersonName(fullName)) {
+      setError('कृपया वैध नाम दर्ज करें (अंक या चिह्न मान्य नहीं) / Enter a valid full name without digits.');
+      return;
+    }
+    if (phone && !isValidIndianMobile(phone)) {
+      setError('मोबाइल / CUG नंबर ठीक 10 अंकों का (6-9 से प्रारम्भ) होना चाहिए।');
+      return;
+    }
+    setCreating(true);
     try {
       const res = await fetch('/api/admin/users', {
         method: 'POST',
@@ -204,10 +213,15 @@ export function AdminUsersClient({
             className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
           />
           <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Mobile Number"
-            className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            onChange={(e) => setPhone(sanitizeMobileInput(e.target.value))}
+            placeholder="Mobile / CUG (10 digits)"
+            className={`px-3 py-2 text-xs border rounded-lg ${
+              phone && !isValidIndianMobile(phone) ? 'border-red-500 bg-red-50' : 'border-slate-300'
+            }`}
           />
           <select
             value={districtId}

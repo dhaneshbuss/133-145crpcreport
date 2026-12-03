@@ -9,6 +9,13 @@ import {
   NUISANCE_CATEGORIES,
   getAdvisoryProvisionNote,
 } from '@/lib/constants/legal';
+import {
+  isValidIndianMobile,
+  isValidIsoDate,
+  isValidPersonName,
+  isValidReferenceNumber,
+  sanitizeMobileInput,
+} from '@/lib/validation/field-rules';
 import type {
   ActualPossessionDetails,
   BreachOfPeaceAssessment,
@@ -308,33 +315,127 @@ export function CaseFormWizard({
 
   const advisory = getAdvisoryProvisionNote(provision, complaintDate);
   const provisionOptions: LegalProvision[] = is133 ? ['crpc_133', 'bnss_152'] : ['crpc_145', 'bnss_164'];
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  const validateStep = (targetStep: number): string | null => {
+    if (targetStep === 1) {
+      if (!isValidReferenceNumber(gdNumber)) {
+        return 'कृपया वैध जी०डी० / दैनिक रोजनामचा संख्या दर्ज करें (GD Entry Number required).';
+      }
+      if (gdDate && !isValidIsoDate(gdDate, { allowFuture: false })) {
+        return 'जी०डी० दिनांक वैध नहीं है (भविष्य की तिथि मान्य नहीं)।';
+      }
+      if (!isValidReferenceNumber(complaintNumber)) {
+        return 'कृपया वैध प्रार्थना पत्र / शिकायत संख्या दर्ज करें (Complaint Number required).';
+      }
+      if (!complaintDate || !isValidIsoDate(complaintDate, { allowFuture: false })) {
+        return 'प्रार्थना पत्र दिनांक वैध नहीं है (भविष्य की तिथि मान्य नहीं)।';
+      }
+      if (inquiryDate && !isValidIsoDate(inquiryDate, { allowFuture: false })) {
+        return 'जांच दिनांक वैध नहीं है (भविष्य की तिथि मान्य नहीं)।';
+      }
+      if (!isValidPersonName(officerName)) {
+        return 'जांच अधिकारी का वैध नाम दर्ज करें (अंक या विशेष चिह्न मान्य नहीं)।';
+      }
+      if (officerDesignation.trim().length < 2) {
+        return 'कृपया जांच अधिकारी का पदनाम दर्ज करें।';
+      }
+    }
+
+    if (targetStep === 2) {
+      const activeComplainants = complainants.filter((c) => c.name.trim() || c.address.trim() || c.mobile.trim());
+      if (activeComplainants.length === 0) {
+        return is133
+          ? 'कृपया कम से कम एक शिकायतकर्ता का नाम व पूरा पता दर्ज करें।'
+          : 'कृपया कम से कम एक प्रथम पक्ष का नाम व पूरा पता दर्ज करें।';
+      }
+      for (let i = 0; i < activeComplainants.length; i++) {
+        const c = activeComplainants[i];
+        if (!isValidPersonName(c.name)) {
+          return `${is133 ? 'शिकायतकर्ता' : 'प्रथम पक्ष'} #${i + 1} का वैध नाम दर्ज करें (अंक मान्य नहीं)।`;
+        }
+        if (c.father_or_husband_name.trim() && !isValidPersonName(c.father_or_husband_name)) {
+          return `${is133 ? 'शिकायतकर्ता' : 'प्रथम पक्ष'} #${i + 1} के पिता/पति का वैध नाम दर्ज करें।`;
+        }
+        if (c.age.trim()) {
+          const ageNum = Number(c.age);
+          if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
+            return `${is133 ? 'शिकायतकर्ता' : 'प्रथम पक्ष'} #${i + 1} की आयु 1 से 120 वर्ष के बीच होनी चाहिए।`;
+          }
+        }
+        if (!isValidIndianMobile(c.mobile)) {
+          return `${is133 ? 'शिकायतकर्ता' : 'प्रथम पक्ष'} #${i + 1} का मोबाइल नंबर ठीक 10 अंकों का (6-9 से प्रारम्भ) होना चाहिए।`;
+        }
+        if (c.address.trim().length < 3) {
+          return `${is133 ? 'शिकायतकर्ता' : 'प्रथम पक्ष'} #${i + 1} का पूरा पता दर्ज करें (न्यूनतम 3 अक्षर)।`;
+        }
+      }
+
+      const activeOpposite = oppositeParties.filter((o) => o.name.trim() || o.address.trim() || o.mobile.trim());
+      for (let i = 0; i < activeOpposite.length; i++) {
+        const o = activeOpposite[i];
+        if (!isValidPersonName(o.name)) {
+          return `${is133 ? 'विपक्षी' : 'द्वितीय पक्ष'} #${i + 1} का वैध नाम दर्ज करें (अंक मान्य नहीं)।`;
+        }
+        if (o.father_or_husband_name.trim() && !isValidPersonName(o.father_or_husband_name)) {
+          return `${is133 ? 'विपक्षी' : 'द्वितीय पक्ष'} #${i + 1} के पिता का वैध नाम दर्ज करें।`;
+        }
+        if (o.age.trim()) {
+          const ageNum = Number(o.age);
+          if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
+            return `${is133 ? 'विपक्षी' : 'द्वितीय पक्ष'} #${i + 1} की आयु 1 से 120 वर्ष के बीच होनी चाहिए।`;
+          }
+        }
+        if (!isValidIndianMobile(o.mobile)) {
+          return `${is133 ? 'विपक्षी' : 'द्वितीय पक्ष'} #${i + 1} का मोबाइल नंबर ठीक 10 अंकों का (6-9 से प्रारम्भ) होना चाहिए।`;
+        }
+        if (o.address.trim().length < 3) {
+          return `${is133 ? 'विपक्षी' : 'द्वितीय पक्ष'} #${i + 1} का पूरा पता दर्ज करें (न्यूनतम 3 अक्षर)।`;
+        }
+      }
+    }
+
+    return null;
+  };
+
+  const handleNextStep = () => {
+    const err = validateStep(step);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError(null);
+    setStep((s) => Math.min(totalSteps, s + 1));
+  };
 
   const handleSubmit = async () => {
     setError(null);
-    if (!gdNumber.trim()) {
-      setError('कृपया जी०डी० / दैनिक रोजनामचा संख्या दर्ज करें (GD Entry Number is required).');
+    const step1Err = validateStep(1);
+    if (step1Err) {
+      setError(step1Err);
       setStep(1);
       return;
     }
-    if (!complaintNumber.trim() || !complaintDate) {
-      setError('कृपया प्रार्थना पत्र संख्या एवं दिनांक दर्ज करें (Complaint Number & Date required).');
-      setStep(1);
-      return;
-    }
-    if (!officerName.trim() || !officerDesignation.trim()) {
-      setError('कृपया जांच / आख्या अधिकारी का नाम व पदनाम दर्ज करें (Officer Name & Designation required).');
-      setStep(1);
-      return;
-    }
-    const validComplainants = complainants.filter((c) => c.name.trim().length >= 2);
-    if (validComplainants.length === 0) {
-      setError(
-        is133
-          ? 'कृपया कम से कम एक शिकायतकर्ता का नाम व पता दर्ज करें (Complainant name required).'
-          : 'कृपया कम से कम एक प्रथम पक्ष का नाम व पता दर्ज करें (First Party name required).'
-      );
+    const step2Err = validateStep(2);
+    if (step2Err) {
+      setError(step2Err);
       setStep(2);
       return;
+    }
+
+    for (let i = 0; i < witnesses.length; i++) {
+      const w = witnesses[i];
+      if (!w.name.trim() && !w.mobile.trim() && !w.address.trim()) continue;
+      if (!isValidPersonName(w.name)) {
+        setError(`गवाह #${i + 1} का वैध नाम दर्ज करें (अंक मान्य नहीं)।`);
+        setStep(totalSteps);
+        return;
+      }
+      if (!isValidIndianMobile(w.mobile)) {
+        setError(`गवाह #${i + 1} का मोबाइल नंबर ठीक 10 अंकों का (6-9 से प्रारम्भ) होना चाहिए।`);
+        setStep(totalSteps);
+        return;
+      }
     }
 
     setSaving(true);
@@ -372,8 +473,8 @@ export function CaseFormWizard({
             name: c.name,
             father_or_husband_name: c.father_or_husband_name || null,
             age: c.age ? Number(c.age) : null,
-            address: c.address || 'अज्ञात',
-            mobile: c.mobile || null,
+            address: c.address.trim(),
+            mobile: c.mobile.trim() || null,
             occupation: c.occupation || null,
             is_primary: idx === 0,
           })),
@@ -384,8 +485,8 @@ export function CaseFormWizard({
             name: o.name,
             father_name: o.father_or_husband_name || null,
             age: o.age ? Number(o.age) : null,
-            address: o.address || 'अज्ञात',
-            mobile: o.mobile || null,
+            address: o.address.trim(),
+            mobile: o.mobile.trim() || null,
             occupation: o.occupation || null,
             nature_of_involvement: o.nature_of_involvement || null,
             is_primary: idx === 0,
@@ -439,6 +540,7 @@ export function CaseFormWizard({
           .map((w) => ({
             ...w,
             age: w.age ? Number(w.age) : null,
+            mobile: w.mobile.trim() || null,
           })),
         statements: statements.filter((s) => s.speaker_name.trim() && s.statement_text_hi.trim()),
         police_findings: {
@@ -664,6 +766,7 @@ export function CaseFormWizard({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">जी०डी० दिनांक</label>
                 <input
                   type="date"
+                  max={todayStr}
                   value={gdDate}
                   onChange={(e) => setGdDate(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
@@ -689,6 +792,7 @@ export function CaseFormWizard({
                 </label>
                 <input
                   type="date"
+                  max={todayStr}
                   required
                   value={complaintDate}
                   onChange={(e) => setComplaintDate(e.target.value)}
@@ -700,6 +804,7 @@ export function CaseFormWizard({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">जांच दिनांक</label>
                 <input
                   type="date"
+                  max={todayStr}
                   value={inquiryDate}
                   onChange={(e) => setInquiryDate(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
@@ -815,24 +920,35 @@ export function CaseFormWizard({
                       />
                       <input
                         type="number"
+                        min={1}
+                        max={120}
                         value={c.age}
                         onChange={(e) =>
                           setComplainants((p) =>
                             p.map((row, i) => (i === idx ? { ...row, age: e.target.value } : row))
                           )
                         }
-                        placeholder="आयु (Age)"
+                        placeholder="आयु (1-120 वर्ष)"
                         className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
                       />
                       <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={c.mobile}
                         onChange={(e) =>
                           setComplainants((p) =>
-                            p.map((row, i) => (i === idx ? { ...row, mobile: e.target.value } : row))
+                            p.map((row, i) =>
+                              i === idx ? { ...row, mobile: sanitizeMobileInput(e.target.value) } : row
+                            )
                           )
                         }
-                        placeholder="मोबाइल संख्या"
-                        className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                        placeholder="मोबाइल संख्या (10 अंक)"
+                        className={`px-3 py-2 text-xs border rounded-lg bg-white ${
+                          c.mobile && !isValidIndianMobile(c.mobile)
+                            ? 'border-red-500 bg-red-50'
+                            : 'border-slate-300'
+                        }`}
                       />
                       <input
                         value={c.occupation}
@@ -936,14 +1052,36 @@ export function CaseFormWizard({
                         className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
                       />
                       <input
+                        type="number"
+                        min={1}
+                        max={120}
+                        value={o.age}
+                        onChange={(e) =>
+                          setOppositeParties((p) =>
+                            p.map((row, i) => (i === idx ? { ...row, age: e.target.value } : row))
+                          )
+                        }
+                        placeholder="आयु (1-120 वर्ष)"
+                        className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                      />
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={o.mobile}
                         onChange={(e) =>
                           setOppositeParties((p) =>
-                            p.map((row, i) => (i === idx ? { ...row, mobile: e.target.value } : row))
+                            p.map((row, i) =>
+                              i === idx ? { ...row, mobile: sanitizeMobileInput(e.target.value) } : row
+                            )
                           )
                         }
-                        placeholder="मोबाइल संख्या"
-                        className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                        placeholder="मोबाइल संख्या (10 अंक)"
+                        className={`px-3 py-2 text-xs border rounded-lg bg-white ${
+                          o.mobile && !isValidIndianMobile(o.mobile)
+                            ? 'border-red-500 bg-red-50'
+                            : 'border-slate-300'
+                        }`}
                       />
                       <input
                         value={o.occupation}
@@ -1065,6 +1203,8 @@ export function CaseFormWizard({
                 />
                 <input
                   type="number"
+                  min={0}
+                  max={1000000}
                   value={affectedCount}
                   onChange={(e) => setAffectedCount(e.target.value)}
                   placeholder="प्रभावित व्यक्तियों की अनुमानित संख्या"
@@ -1704,13 +1844,13 @@ export function CaseFormWizard({
                 </button>
               </div>
               {witnesses.map((w, idx) => (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
                   <input
                     value={w.name}
                     onChange={(e) =>
                       setWitnesses((p) => p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))
                     }
-                    placeholder="गवाह का नाम"
+                    placeholder="गवाह का नाम *"
                     className="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
                   />
                   <input
@@ -1722,6 +1862,25 @@ export function CaseFormWizard({
                     }
                     placeholder="पिता का नाम"
                     className="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+                  />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={w.mobile}
+                    onChange={(e) =>
+                      setWitnesses((p) =>
+                        p.map((x, i) =>
+                          i === idx ? { ...x, mobile: sanitizeMobileInput(e.target.value) } : x
+                        )
+                      )
+                    }
+                    placeholder="मोबाइल (10 अंक)"
+                    className={`px-2.5 py-1.5 text-xs border rounded bg-white ${
+                      w.mobile && !isValidIndianMobile(w.mobile)
+                        ? 'border-red-500 bg-red-50'
+                        : 'border-slate-300'
+                    }`}
                   />
                   <input
                     value={w.address}
@@ -1815,6 +1974,7 @@ export function CaseFormWizard({
                     </select>
                     <input
                       type="date"
+                      max={todayStr}
                       value={s.statement_date}
                       onChange={(e) =>
                         setStatements((p) =>
@@ -1934,7 +2094,7 @@ export function CaseFormWizard({
             {step < totalSteps && (
               <button
                 type="button"
-                onClick={() => setStep((s) => Math.min(totalSteps, s + 1))}
+                onClick={handleNextStep}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1e3a6d] text-white text-xs font-semibold hover:bg-[#16345f]"
               >
                 <span>अगला चरण</span>

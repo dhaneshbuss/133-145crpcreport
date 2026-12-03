@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedContext } from '@/lib/auth/rbac';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { isValidIndianMobile } from '@/lib/validation/field-rules';
 
 export async function GET() {
   const ctx = await getAuthenticatedContext();
@@ -24,7 +25,13 @@ export async function GET() {
 
 const updatePrefsSchema = z.object({
   preferred_language: z.enum(['hi', 'en']).optional(),
-  phone: z.string().trim().max(20).optional(),
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => v === undefined || v === '' || isValidIndianMobile(v), {
+      message: 'Mobile number must be 10 digits starting with 6-9',
+    }),
 });
 
 export async function PATCH(request: Request) {

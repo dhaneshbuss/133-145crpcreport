@@ -6,7 +6,8 @@ import { canTransitionStatus } from '@/lib/constants/workflow';
 import { generateOfficialDocxBuffer } from '@/lib/reports/docx-export';
 import { generateFormalHindiReport } from '@/lib/reports/hindi-report-generator';
 import { getSupabasePublicConfig, getSupabaseServiceRoleKey } from '@/lib/supabase/env';
-import { casePayloadSchema, verifyProvisionSchema } from '@/lib/validation/schemas';
+import { sanitizeMobileInput } from '@/lib/validation/field-rules';
+import { casePayloadSchema, partyInputSchema, verifyProvisionSchema } from '@/lib/validation/schemas';
 import type { CaseRecord, Profile } from '@/types/database';
 
 function makeProfile(overrides: Partial<Profile>): Profile {
@@ -289,6 +290,69 @@ describe('Input Validation Schemas', () => {
       complainants: [],
     });
     expect(bad.success).toBe(false);
+  });
+
+  it('rejects garbage mobile numbers (<10, >10, letters, invalid prefix) and accepts valid 10-digit Indian mobiles', () => {
+    const baseParty = {
+      party_role: 'complainant',
+      name: 'रामेश्वर यादव',
+      address: 'ग्राम अनपरा, सोनभद्र',
+    };
+
+    // < 10 digits
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '94544042' }).success).toBe(false);
+    // > 10 digits
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '945440427211' }).success).toBe(false);
+    // letters / garbage
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '94544abc72' }).success).toBe(false);
+    // invalid starting digit (0-5)
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '1234567890' }).success).toBe(false);
+    // valid 10-digit Indian mobile & empty optional mobile
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '9454404272' }).success).toBe(true);
+    expect(partyInputSchema.safeParse({ ...baseParty, mobile: '' }).success).toBe(true);
+    expect(sanitizeMobileInput('abc94-5440 427299')).toBe('9454404272');
+  });
+
+  it('rejects garbage person names (digits/symbols), out-of-range ages, and future/invalid complaint dates', () => {
+    const baseParty = {
+      party_role: 'complainant',
+      name: 'रमेश सिंह',
+      address: 'थाना चोपन, सोनभद्र',
+    };
+
+    expect(partyInputSchema.safeParse({ ...baseParty, name: '123456' }).success).toBe(false);
+    expect(partyInputSchema.safeParse({ ...baseParty, name: '@@@###' }).success).toBe(false);
+    expect(partyInputSchema.safeParse({ ...baseParty, age: -5 }).success).toBe(false);
+    expect(partyInputSchema.safeParse({ ...baseParty, age: 150 }).success).toBe(false);
+    expect(partyInputSchema.safeParse({ ...baseParty, age: 42 }).success).toBe(true);
+
+    const badDateCase = casePayloadSchema.safeParse({
+      district_id: '00000000-0000-0000-0000-000000000001',
+      police_station_id: '00000000-0000-0000-0000-000000000002',
+      case_category: 'public_nuisance',
+      applicable_provision: 'bnss_152',
+      gd_entry_number: 'GD-12',
+      complaint_number: 'C-101',
+      complaint_date: '2099-01-01',
+      reporting_officer_name: 'उप निरीक्षक राजेश',
+      reporting_officer_designation: 'SI',
+      complainants: [baseParty],
+    });
+    expect(badDateCase.success).toBe(false);
+
+    const invalidCalDate = casePayloadSchema.safeParse({
+      district_id: '00000000-0000-0000-0000-000000000001',
+      police_station_id: '00000000-0000-0000-0000-000000000002',
+      case_category: 'public_nuisance',
+      applicable_provision: 'bnss_152',
+      gd_entry_number: 'GD-12',
+      complaint_number: 'C-101',
+      complaint_date: '2026-02-30',
+      reporting_officer_name: 'उप निरीक्षक राजेश',
+      reporting_officer_designation: 'SI',
+      complainants: [baseParty],
+    });
+    expect(invalidCalDate.success).toBe(false);
   });
 });
 
