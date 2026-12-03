@@ -2,17 +2,17 @@ import type { LanguageCode } from '@/types/database';
 
 export const UI_TEXT = {
   portalTitle: {
-    hi: 'उत्तर प्रदेश पुलिस – धारा 133/152 एवं 145/164 आख्या प्रबन्धन पोर्टल',
-    en: 'Uttar Pradesh Police – Section 133/152 & 145/164 Report Portal',
+    hi: 'उत्तर प्रदेश पुलिस – दं०प्र०सं० 133/145 एवं भा०ना०सु०सं० 152/164 आख्या पोर्टल',
+    en: 'Uttar Pradesh Police – CrPC 133/145 & BNSS 152/164 Report Portal',
   },
   portalSubtitle: {
-    hi: 'लोक न्यूसेंस एवं भूमि/जल विवाद जांच आख्या प्रणाली',
-    en: 'Public Nuisance & Land/Water Dispute Inquiry Reporting System',
+    hi: 'लोक न्यूसेंस (दं०प्र०सं० 133 / भा०ना०सु०सं० 152) एवं भूमि-जल विवाद (दं०प्र०सं० 145 / भा०ना०सु०सं० 164) प्रणाली',
+    en: 'Public Nuisance (CrPC 133 / BNSS 152) & Land-Water Dispute (CrPC 145 / BNSS 164) System',
   },
   nav: {
     dashboard: { hi: 'डैशबोर्ड', en: 'Dashboard' },
-    new133: { hi: 'नया धारा 133 / 152 प्रकरण', en: 'New Section 133 Report' },
-    new145: { hi: 'नया धारा 145 / 164 प्रकरण', en: 'New Section 145 Report' },
+    new133: { hi: 'नया प्रकरण: दं०प्र०सं० 133 / भा०ना०सु०सं० 152', en: 'New CrPC 133 / BNSS 152 (Nuisance)' },
+    new145: { hi: 'नया प्रकरण: दं०प्र०सं० 145 / भा०ना०सु०सं० 164', en: 'New CrPC 145 / BNSS 164 (Dispute)' },
     allCases: { hi: 'समस्त प्रकरण', en: 'All Cases' },
     pendingReports: { hi: 'लम्बित आख्याएँ', en: 'Pending Reports' },
     approvedReports: { hi: 'अनुमोदित आख्याएँ', en: 'Approved Reports' },
@@ -25,8 +25,8 @@ export const UI_TEXT = {
   },
   dashboard: {
     totalCases: { hi: 'कुल पंजीकृत प्रकरण', en: 'Total Registered Cases' },
-    sec133Cases: { hi: 'धारा 133 / BNSS 152', en: 'Section 133 / BNSS 152' },
-    sec145Cases: { hi: 'धारा 145 / BNSS 164', en: 'Section 145 / BNSS 164' },
+    sec133Cases: { hi: 'दं०प्र०सं० 133 / भा०ना०सु०सं० 152 (लोक न्यूसेंस)', en: 'CrPC 133 / BNSS 152 (Public Nuisance)' },
+    sec145Cases: { hi: 'दं०प्र०सं० 145 / भा०ना०सु०सं० 164 (भूमि/जल विवाद)', en: 'CrPC 145 / BNSS 164 (Land/Water Dispute)' },
     draftReports: { hi: 'प्रारूप (ड्राफ्ट) आख्या', en: 'Draft Reports' },
     pendingSho: { hi: 'थानाध्यक्ष स्तर पर लम्बित', en: 'Pending SHO Approval' },
     pendingCo: { hi: 'क्षेत्राधिकारी स्तर पर लम्बित', en: 'Pending CO Review' },

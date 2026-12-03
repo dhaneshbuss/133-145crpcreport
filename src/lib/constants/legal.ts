@@ -7,6 +7,8 @@ export interface ProvisionMeta {
   category: CaseCategory;
   actShortEn: string;
   actShortHi: string;
+  badgeHi: string;
+  badgeEn: string;
   sectionNumber: string;
   titleEn: string;
   titleHi: string;
@@ -21,6 +23,8 @@ export const LEGAL_PROVISIONS: Record<LegalProvision, ProvisionMeta> = {
     category: 'public_nuisance',
     actShortEn: 'CrPC, 1973',
     actShortHi: 'दण्ड प्रक्रिया संहिता, 1973 (दं०प्र०सं०)',
+    badgeHi: 'दं०प्र०सं० धारा 133',
+    badgeEn: 'CrPC Sec. 133',
     sectionNumber: '133',
     titleEn: 'CrPC Section 133 – Conditional Order for Removal of Public Nuisance',
     titleHi: 'दं०प्र०सं० धारा 133 – लोक न्यूसेंस (सार्वजनिक बाधा) हटाने हेतु कार्यवाही',
@@ -35,6 +39,8 @@ export const LEGAL_PROVISIONS: Record<LegalProvision, ProvisionMeta> = {
     category: 'public_nuisance',
     actShortEn: 'BNSS, 2023',
     actShortHi: 'भारतीय नागरिक सुरक्षा संहिता, 2023 (भा०ना०सु०सं०)',
+    badgeHi: 'भा०ना०सु०सं० धारा 152',
+    badgeEn: 'BNSS Sec. 152',
     sectionNumber: '152',
     titleEn: 'BNSS Section 152 – Conditional Order for Removal of Public Nuisance',
     titleHi: 'भा०ना०सु०सं० धारा 152 – लोक न्यूसेंस (सार्वजनिक बाधा) हटाने हेतु कार्यवाही',
@@ -49,6 +55,8 @@ export const LEGAL_PROVISIONS: Record<LegalProvision, ProvisionMeta> = {
     category: 'land_water_dispute',
     actShortEn: 'CrPC, 1973',
     actShortHi: 'दण्ड प्रक्रिया संहिता, 1973 (दं०प्र०सं०)',
+    badgeHi: 'दं०प्र०सं० धारा 145',
+    badgeEn: 'CrPC Sec. 145',
     sectionNumber: '145',
     titleEn: 'CrPC Section 145 – Dispute Concerning Land or Water Likely to Cause Breach of Peace',
     titleHi: 'दं०प्र०सं० धारा 145 – भूमि या जल से सम्बद्ध विवाद जिससे परिशांति भंग की आशंका हो',
@@ -63,6 +71,8 @@ export const LEGAL_PROVISIONS: Record<LegalProvision, ProvisionMeta> = {
     category: 'land_water_dispute',
     actShortEn: 'BNSS, 2023',
     actShortHi: 'भारतीय नागरिक सुरक्षा संहिता, 2023 (भा०ना०सु०सं०)',
+    badgeHi: 'भा०ना०सु०सं० धारा 164',
+    badgeEn: 'BNSS Sec. 164',
     sectionNumber: '164',
     titleEn: 'BNSS Section 164 – Dispute Concerning Land or Water Likely to Cause Breach of Peace',
     titleHi: 'भा०ना०सु०सं० धारा 164 – भूमि या जल से सम्बद्ध विवाद जिससे परिशांति भंग की आशंका हो',

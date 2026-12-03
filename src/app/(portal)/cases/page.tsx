@@ -88,13 +88,13 @@ export default async function CasesListPage({
             href="/cases/new/133"
             className="px-3.5 py-2 rounded-lg bg-[#0f2544] text-white text-xs font-semibold hover:bg-[#16345f]"
           >
-            + धारा 133 / 152
+            + दं०प्र०सं० 133 / भा०ना०सु०सं० 152
           </Link>
           <Link
             href="/cases/new/145"
             className="px-3.5 py-2 rounded-lg bg-[#1e3a6d] text-white text-xs font-semibold hover:bg-[#16345f]"
           >
-            + धारा 145 / 164
+            + दं०प्र०सं० 145 / भा०ना०सु०सं० 164
           </Link>
         </div>
       </div>
@@ -132,7 +132,7 @@ export default async function CasesListPage({
                     </td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 font-medium">
-                        {prov.actShortEn.split(',')[0]} {prov.sectionNumber}
+                        {prov.badgeHi}
                       </span>
                     </td>
                     <td className="px-4 py-3">

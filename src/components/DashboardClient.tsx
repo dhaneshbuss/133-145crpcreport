@@ -19,7 +19,7 @@ import { LEGAL_PROVISIONS } from '@/lib/constants/legal';
 import { WORKFLOW_STATUSES } from '@/lib/constants/workflow';
 import { UI_TEXT, t } from '@/lib/i18n/translations';
 import type { DashboardMetrics } from '@/lib/services/case-service';
-import type { PoliceStation, WorkflowStatus } from '@/types/database';
+import type { District, PoliceStation, WorkflowStatus } from '@/types/database';
 import { usePortal } from './PortalContext';
 
 interface CaseSummaryRow {
@@ -40,10 +40,12 @@ interface CaseSummaryRow {
 export function DashboardClient({
   initialCases,
   initialMetrics,
+  districts,
   policeStations,
 }: {
   initialCases: CaseSummaryRow[];
   initialMetrics: DashboardMetrics;
+  districts: District[];
   policeStations: PoliceStation[];
 }) {
   const { lang, profile } = usePortal();
@@ -54,26 +56,33 @@ export function DashboardClient({
   // Search & filters
   const [caseNumber, setCaseNumber] = useState('');
   const [section, setSection] = useState('');
+  const [districtId, setDistrictId] = useState('');
   const [policeStationId, setPoliceStationId] = useState('');
   const [village, setVillage] = useState('');
   const [complainant, setComplainant] = useState('');
   const [oppositeParty, setOppositeParty] = useState('');
   const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [status, setStatus] = useState('');
 
-  const applyFilters = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const filteredStations = policeStations.filter((ps) => !districtId || ps.district_id === districtId);
+
+  const runSearch = async (overrides?: { status?: string; section?: string }) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (caseNumber) qs.set('case_number', caseNumber);
-      if (section) qs.set('section', section);
+      const effSection = overrides?.section !== undefined ? overrides.section : section;
+      const effStatus = overrides?.status !== undefined ? overrides.status : status;
+      if (effSection) qs.set('section', effSection);
+      if (districtId) qs.set('district_id', districtId);
       if (policeStationId) qs.set('police_station_id', policeStationId);
       if (village) qs.set('village', village);
       if (complainant) qs.set('complainant', complainant);
       if (oppositeParty) qs.set('opposite_party', oppositeParty);
       if (dateFrom) qs.set('date_from', dateFrom);
-      if (status) qs.set('status', status);
+      if (dateTo) qs.set('date_to', dateTo);
+      if (effStatus) qs.set('status', effStatus);
 
       const res = await fetch(`/api/cases?${qs.toString()}`);
       if (res.ok) {
@@ -86,14 +95,21 @@ export function DashboardClient({
     }
   };
 
+  const applyFilters = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await runSearch();
+  };
+
   const resetFilters = async () => {
     setCaseNumber('');
     setSection('');
+    setDistrictId('');
     setPoliceStationId('');
     setVillage('');
     setComplainant('');
     setOppositeParty('');
     setDateFrom('');
+    setDateTo('');
     setStatus('');
     setLoading(true);
     try {
@@ -111,15 +127,15 @@ export function DashboardClient({
   const canCreate = !profile || ['operator', 'io_si', 'sho', 'admin'].includes(profile.role);
 
   const cards = [
-    { label: t(UI_TEXT.dashboard.totalCases, lang), value: metrics.totalCases, icon: FileText, tone: 'border-l-[#0f2544] text-[#0f2544]' },
-    { label: t(UI_TEXT.dashboard.sec133Cases, lang), value: metrics.sec133Cases, icon: ShieldAlert, tone: 'border-l-blue-600 text-blue-700' },
-    { label: t(UI_TEXT.dashboard.sec145Cases, lang), value: metrics.sec145Cases, icon: Scale, tone: 'border-l-indigo-600 text-indigo-700' },
-    { label: t(UI_TEXT.dashboard.draftReports, lang), value: metrics.draftReports, icon: Clock, tone: 'border-l-slate-500 text-slate-700' },
-    { label: t(UI_TEXT.dashboard.pendingSho, lang), value: metrics.pendingSho, icon: Clock, tone: 'border-l-amber-600 text-amber-700' },
-    { label: t(UI_TEXT.dashboard.pendingCo, lang), value: metrics.pendingCo, icon: Clock, tone: 'border-l-cyan-600 text-cyan-700' },
-    { label: t(UI_TEXT.dashboard.approvedReports, lang), value: metrics.approvedReports, icon: CheckCircle2, tone: 'border-l-teal-600 text-teal-700' },
-    { label: t(UI_TEXT.dashboard.sentToMagistrate, lang), value: metrics.sentToMagistrate, icon: Send, tone: 'border-l-emerald-600 text-emerald-700' },
-    { label: t(UI_TEXT.dashboard.returnedCorrection, lang), value: metrics.returnedForCorrection, icon: RotateCcw, tone: 'border-l-rose-600 text-rose-700' },
+    { label: t(UI_TEXT.dashboard.totalCases, lang), value: metrics.totalCases, icon: FileText, tone: 'border-l-[#0f2544] text-[#0f2544]', quickStatus: '' },
+    { label: t(UI_TEXT.dashboard.sec133Cases, lang), value: metrics.sec133Cases, icon: ShieldAlert, tone: 'border-l-blue-600 text-blue-700', quickSection: 'bnss_152' },
+    { label: t(UI_TEXT.dashboard.sec145Cases, lang), value: metrics.sec145Cases, icon: Scale, tone: 'border-l-indigo-600 text-indigo-700', quickSection: 'bnss_164' },
+    { label: t(UI_TEXT.dashboard.draftReports, lang), value: metrics.draftReports, icon: Clock, tone: 'border-l-slate-500 text-slate-700', quickStatus: 'draft' },
+    { label: t(UI_TEXT.dashboard.pendingSho, lang), value: metrics.pendingSho, icon: Clock, tone: 'border-l-amber-600 text-amber-700', quickStatus: 'submitted_to_sho' },
+    { label: t(UI_TEXT.dashboard.pendingCo, lang), value: metrics.pendingCo, icon: Clock, tone: 'border-l-cyan-600 text-cyan-700', quickStatus: 'sho_verified' },
+    { label: t(UI_TEXT.dashboard.approvedReports, lang), value: metrics.approvedReports, icon: CheckCircle2, tone: 'border-l-teal-600 text-teal-700', quickStatus: 'co_reviewed' },
+    { label: t(UI_TEXT.dashboard.sentToMagistrate, lang), value: metrics.sentToMagistrate, icon: Send, tone: 'border-l-emerald-600 text-emerald-700', quickStatus: 'forwarded_to_magistrate' },
+    { label: t(UI_TEXT.dashboard.returnedCorrection, lang), value: metrics.returnedForCorrection, icon: RotateCcw, tone: 'border-l-rose-600 text-rose-700', quickStatus: 'returned_for_correction' },
   ];
 
   return (
@@ -162,16 +178,28 @@ export function DashboardClient({
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <div
+            <button
               key={card.label}
-              className={`bg-white rounded-xl border border-slate-200 border-l-4 ${card.tone} p-4 shadow-sm flex items-center justify-between`}
+              type="button"
+              onClick={() => {
+                if (card.quickStatus !== undefined) {
+                  setStatus(card.quickStatus);
+                  setSection('');
+                  runSearch({ status: card.quickStatus, section: '' });
+                } else if (card.quickSection) {
+                  setSection(card.quickSection);
+                  setStatus('');
+                  runSearch({ section: card.quickSection, status: '' });
+                }
+              }}
+              className={`text-left bg-white rounded-xl border border-slate-200 border-l-4 ${card.tone} p-4 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between`}
             >
               <div>
                 <div className="text-xs font-medium text-slate-500">{card.label}</div>
                 <div className="text-2xl font-bold text-slate-900 mt-1">{card.value}</div>
               </div>
               <Icon className="w-6 h-6 opacity-75 shrink-0" />
-            </div>
+            </button>
           );
         })}
       </div>
@@ -197,7 +225,8 @@ export function DashboardClient({
                     <div className="flex justify-between font-medium text-slate-700 mb-1">
                       <span>{m.month}</span>
                       <span>
-                        133/152: <strong>{m.sec133}</strong> | 145/164: <strong>{m.sec145}</strong>
+                        दं०प्र०सं० 133 / भा०ना०सु०सं० 152: <strong>{m.sec133}</strong> | दं०प्र०सं० 145 / भा०ना०सु०सं० 164:{' '}
+                        <strong>{m.sec145}</strong>
                       </span>
                     </div>
                     <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
@@ -224,8 +253,8 @@ export function DashboardClient({
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th className="py-2">{lang === 'hi' ? 'जनपद' : 'District'}</th>
-                    <th className="py-2 text-right">133/152</th>
-                    <th className="py-2 text-right">145/164</th>
+                    <th className="py-2 text-right">{lang === 'hi' ? 'दं०प्र० 133 / भा०ना० 152' : 'CrPC 133 / BNSS 152'}</th>
+                    <th className="py-2 text-right">{lang === 'hi' ? 'दं०प्र० 145 / भा०ना० 164' : 'CrPC 145 / BNSS 164'}</th>
                     <th className="py-2 text-right">{lang === 'hi' ? 'कुल' : 'Total'}</th>
                   </tr>
                 </thead>
@@ -267,19 +296,36 @@ export function DashboardClient({
             onChange={(e) => setSection(e.target.value)}
             className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
           >
-            <option value="">{lang === 'hi' ? 'सभी धाराएँ (Section)' : 'All Sections'}</option>
-            <option value="crpc_133">CrPC 133</option>
-            <option value="bnss_152">BNSS 152</option>
-            <option value="crpc_145">CrPC 145</option>
-            <option value="bnss_164">BNSS 164</option>
+            <option value="">{lang === 'hi' ? 'सभी धाराएँ (CrPC / BNSS)' : 'All Sections (CrPC / BNSS)'}</option>
+            <option value="crpc_133">दं०प्र०सं० धारा 133 (CrPC - लोक न्यूसेंस)</option>
+            <option value="bnss_152">भा०ना०सु०सं० धारा 152 (BNSS - लोक न्यूसेंस)</option>
+            <option value="crpc_145">दं०प्र०सं० धारा 145 (CrPC - भूमि/जल विवाद)</option>
+            <option value="bnss_164">भा०ना०सु०सं० धारा 164 (BNSS - भूमि/जल विवाद)</option>
           </select>
+          {districts.length > 1 && (
+            <select
+              value={districtId}
+              onChange={(e) => {
+                setDistrictId(e.target.value);
+                setPoliceStationId('');
+              }}
+              className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="">{lang === 'hi' ? 'सभी जनपद (District)' : 'All Districts'}</option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {lang === 'hi' ? d.name_hi : d.name_en}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             value={policeStationId}
             onChange={(e) => setPoliceStationId(e.target.value)}
             className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
           >
             <option value="">{lang === 'hi' ? 'सभी थाने (Police Station)' : 'All Police Stations'}</option>
-            {policeStations.map((ps) => (
+            {filteredStations.map((ps) => (
               <option key={ps.id} value={ps.id}>
                 {lang === 'hi' ? ps.name_hi : ps.name_en}
               </option>
@@ -305,8 +351,16 @@ export function DashboardClient({
           />
           <input
             type="date"
+            title={lang === 'hi' ? 'दिनांक से (From Date)' : 'From Date'}
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
+            className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
+          />
+          <input
+            type="date"
+            title={lang === 'hi' ? 'दिनांक तक (To Date)' : 'To Date'}
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
             className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
           />
           <select
@@ -391,7 +445,7 @@ export function DashboardClient({
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-900 font-medium border border-blue-200">
-                          {prov.actShortEn.split(',')[0]} {prov.sectionNumber}
+                          {lang === 'hi' ? prov.badgeHi : prov.badgeEn}
                         </span>
                         {!c.provision_verified && (
                           <div className="text-[10px] text-amber-700 mt-0.5">

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { CheckCircle2, Clock, ShieldCheck, AlertTriangle, Trash2 } from 'lucide-react';
 import { LEGAL_PROVISIONS } from '@/lib/constants/legal';
 import { WORKFLOW_STATUSES, getAllowedTransitions } from '@/lib/constants/workflow';
 import type { CaseRecord, LegalProvision, UserRole } from '@/types/database';
@@ -15,12 +16,41 @@ export function WorkflowPanel({
   userRole: UserRole;
   onUpdated: () => void;
 }) {
+  const router = useRouter();
   const [remarks, setRemarks] = useState('');
   const [selectedProvision, setSelectedProvision] = useState<LegalProvision>(caseData.applicable_provision);
   const [rationale, setRationale] = useState(caseData.provision_rationale ?? '');
+  const [deleteReason, setDeleteReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  const canSoftDelete = ['sho', 'admin'].includes(userRole);
+
+  const handleSoftDelete = async () => {
+    if (deleteReason.trim().length < 5) {
+      setError('प्रकरण हटाने (Soft Delete) के लिए कम से कम 5 अक्षरों का कारण दर्ज करें।');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/cases/${caseData.id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: deleteReason.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Failed to archive case');
+      } else {
+        router.push('/cases');
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const transitions = getAllowedTransitions(caseData.status, userRole);
   const canVerifyProvision = ['io_si', 'sho', 'co', 'admin'].includes(userRole);
@@ -226,6 +256,33 @@ export function WorkflowPanel({
           ))}
         </div>
       </div>
+
+      {canSoftDelete && (
+        <div className="bg-white rounded-xl border border-red-200 p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-bold text-red-800 flex items-center gap-2">
+            <Trash2 className="w-4 h-4" /> अधिकृत सॉफ्ट-डिलीट / अभिलेख निरस्त (Authorized Soft Delete)
+          </h3>
+          <p className="text-[11px] text-slate-600">
+            त्रुटिपूर्ण प्रविष्टि होने पर केवल प्रभारी निरीक्षक (SHO) या Admin कारण दर्ज कर प्रकरण को सक्रिय सूची से हटा सकते हैं (ऑडिट रिकॉर्ड सुरक्षित रहता है)।
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="हटाने का स्पष्ट कारण दर्ज करें (न्यूनतम 5 अक्षर)..."
+              className="flex-1 px-3 py-2 text-xs border border-red-200 rounded-lg"
+            />
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSoftDelete}
+              className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold"
+            >
+              सॉफ्ट-डिलीट करें
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

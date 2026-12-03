@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <div className="text-sm font-bold tracking-wide text-white">UTTAR PRADESH POLICE</div>
-              <div className="text-[11px] text-blue-200">Sec 133/152 &amp; 145/164 Portal</div>
+              <div className="text-[11px] text-blue-200">दं०प्र०सं० 133/145 • भा०ना०सु०सं० 152/164</div>
             </div>
           </div>
           <button className="lg:hidden text-white/70" onClick={() => setSidebarOpen(false)}>

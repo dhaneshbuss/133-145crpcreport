@@ -311,6 +311,32 @@ export function CaseFormWizard({
 
   const handleSubmit = async () => {
     setError(null);
+    if (!gdNumber.trim()) {
+      setError('कृपया जी०डी० / दैनिक रोजनामचा संख्या दर्ज करें (GD Entry Number is required).');
+      setStep(1);
+      return;
+    }
+    if (!complaintNumber.trim() || !complaintDate) {
+      setError('कृपया प्रार्थना पत्र संख्या एवं दिनांक दर्ज करें (Complaint Number & Date required).');
+      setStep(1);
+      return;
+    }
+    if (!officerName.trim() || !officerDesignation.trim()) {
+      setError('कृपया जांच / आख्या अधिकारी का नाम व पदनाम दर्ज करें (Officer Name & Designation required).');
+      setStep(1);
+      return;
+    }
+    const validComplainants = complainants.filter((c) => c.name.trim().length >= 2);
+    if (validComplainants.length === 0) {
+      setError(
+        is133
+          ? 'कृपया कम से कम एक शिकायतकर्ता का नाम व पता दर्ज करें (Complainant name required).'
+          : 'कृपया कम से कम एक प्रथम पक्ष का नाम व पता दर्ज करें (First Party name required).'
+      );
+      setStep(2);
+      return;
+    }
+
     setSaving(true);
     try {
       const resolvedPsId = psId || filteredStations[0]?.id;
@@ -438,7 +464,14 @@ export function CaseFormWizard({
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Failed to save case');
+        const fieldErrors = data?.details?.fieldErrors as Record<string, string[]> | undefined;
+        const firstFieldMsg = fieldErrors
+          ? Object.entries(fieldErrors)
+              .filter(([, msgs]) => Array.isArray(msgs) && msgs.length > 0)
+              .map(([k, msgs]) => `${k}: ${msgs.join(', ')}`)
+              .join(' | ')
+          : '';
+        setError(firstFieldMsg ? `${data.error}: ${firstFieldMsg}` : data.error || 'Failed to save case');
         setSaving(false);
         return;
       }
@@ -512,15 +545,20 @@ export function CaseFormWizard({
           <div className="space-y-5">
             <h3 className="text-base font-bold text-[#0f2544] border-b border-slate-200 pb-2">
               {is133
-                ? 'भाग अ: मूल विवरण एवं प्रयोज्य धारा (CrPC 133 / BNSS 152)'
-                : 'भाग अ: मूल विवरण एवं प्रयोज्य धारा (CrPC 145 / BNSS 164)'}
+                ? 'भाग अ: मूल विवरण एवं प्रयोज्य धारा — दं०प्र०सं० (CrPC) धारा 133 / भा०ना०सु०सं० (BNSS) धारा 152'
+                : 'भाग अ: मूल विवरण एवं प्रयोज्य धारा — दं०प्र०सं० (CrPC) धारा 145 / भा०ना०सु०सं० (BNSS) धारा 164'}
             </h3>
 
             {/* Configurable CrPC vs BNSS Selector */}
             <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
               <div className="text-xs font-bold text-[#0f2544]">
-                प्रयोज्य विधिक धारा चयन (Configurable Legal Provision — CrPC vs BNSS)
+                प्रयोज्य विधिक धारा चयन (दं०प्र०सं० 1973 बनाम भा०ना०सु०सं० 2023)
               </div>
+              <p className="text-[11px] text-slate-700">
+                {is133
+                  ? 'दण्ड प्रक्रिया संहिता (दं०प्र०सं० / CrPC) की धारा 133 लोक न्यूसेंस से सम्बन्धित है। 01 जुलाई 2024 से लागू भारतीय नागरिक सुरक्षा संहिता (भा०ना०सु०सं० / BNSS) में इसके समतुल्य धारा 152 है। पुराने प्रकरणों को स्वतः परिवर्तित न करें।'
+                  : 'दण्ड प्रक्रिया संहिता (दं०प्र०सं० / CrPC) की धारा 145 भूमि/जल विवाद से सम्बन्धित है। 01 जुलाई 2024 से लागू भारतीय नागरिक सुरक्षा संहिता (भा०ना०सु०सं० / BNSS) में इसके समतुल्य धारा 164 है। पुराने प्रकरणों को स्वतः परिवर्तित न करें।'}
+              </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {provisionOptions.map((code) => {
                   const meta = LEGAL_PROVISIONS[code];
@@ -534,14 +572,18 @@ export function CaseFormWizard({
                           : 'bg-white/60 border-slate-200 hover:bg-white'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-start gap-2">
                         <input
                           type="radio"
                           name="applicable_provision"
                           checked={selected}
                           onChange={() => setProvision(code)}
+                          className="mt-0.5"
                         />
-                        <span className="text-xs font-bold text-[#0f2544]">{meta.titleEn}</span>
+                        <div>
+                          <div className="text-xs font-bold text-[#0f2544]">{meta.titleHi}</div>
+                          <div className="text-[11px] font-medium text-slate-600">{meta.titleEn}</div>
+                        </div>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1 pl-5">{meta.descriptionHi}</p>
                     </label>

@@ -40,23 +40,23 @@ export default async function StatisticsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="text-xs text-slate-500">CrPC 133</div>
+          <div className="text-xs text-slate-500">दं०प्र०सं० धारा 133 (CrPC)</div>
           <div className="text-2xl font-bold text-[#0f2544] mt-1">{crpc133}</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="text-xs text-slate-500">BNSS 152</div>
+          <div className="text-xs text-slate-500">भा०ना०सु०सं० धारा 152 (BNSS)</div>
           <div className="text-2xl font-bold text-blue-700 mt-1">{bnss152}</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="text-xs text-slate-500">CrPC 145</div>
+          <div className="text-xs text-slate-500">दं०प्र०सं० धारा 145 (CrPC)</div>
           <div className="text-2xl font-bold text-indigo-700 mt-1">{crpc145}</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="text-xs text-slate-500">BNSS 164</div>
+          <div className="text-xs text-slate-500">भा०ना०सु०सं० धारा 164 (BNSS)</div>
           <div className="text-2xl font-bold text-teal-700 mt-1">{bnss164}</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="text-xs text-slate-500">Provision Verified</div>
+          <div className="text-xs text-slate-500">विधिक धारा सत्यापित (Verified)</div>
           <div className="text-2xl font-bold text-emerald-700 mt-1">
             {verifiedCount} / {metrics.totalCases}
           </div>
@@ -70,8 +70,8 @@ export default async function StatisticsPage() {
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
                 <th className="py-2">जनपद / District</th>
-                <th className="py-2 text-right">133 / 152</th>
-                <th className="py-2 text-right">145 / 164</th>
+                <th className="py-2 text-right">दं०प्र० 133 / भा०ना० 152</th>
+                <th className="py-2 text-right">दं०प्र० 145 / भा०ना० 164</th>
                 <th className="py-2 text-right">कुल</th>
               </tr>
             </thead>
@@ -94,8 +94,8 @@ export default async function StatisticsPage() {
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
                 <th className="py-2">माह (YYYY-MM)</th>
-                <th className="py-2 text-right">133 / 152</th>
-                <th className="py-2 text-right">145 / 164</th>
+                <th className="py-2 text-right">दं०प्र० 133 / भा०ना० 152</th>
+                <th className="py-2 text-right">दं०प्र० 145 / भा०ना० 164</th>
                 <th className="py-2 text-right">कुल</th>
               </tr>
             </thead>

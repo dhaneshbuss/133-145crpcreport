@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Plus, Search, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { ROLE_LABELS } from '@/lib/constants/workflow';
 import type { District, PoliceStation, Profile, UserRole } from '@/types/database';
 
@@ -30,6 +30,26 @@ export function AdminUsersClient({
   const [districtId, setDistrictId] = useState(districts[0]?.id ?? '');
   const [stationId, setStationId] = useState('');
   const [circleName, setCircleName] = useState('');
+
+  // Directory filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterDistrictId, setFilterDistrictId] = useState('');
+  const [filterRole, setFilterRole] = useState('');
+
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return users.filter((u) => {
+      if (filterDistrictId && u.district_id !== filterDistrictId) return false;
+      if (filterRole && u.role !== filterRole) return false;
+      if (q) {
+        const hay = `${u.full_name} ${u.full_name_hi ?? ''} ${u.email} ${u.phone ?? ''} ${
+          u.police_station?.name_en ?? ''
+        } ${u.police_station?.name_hi ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [users, searchQuery, filterDistrictId, filterRole]);
 
   const filteredStations = stations.filter((s) => !districtId || s.district_id === districtId);
 
@@ -155,7 +175,13 @@ export function AdminUsersClient({
           />
           <select
             value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
+            onChange={(e) => {
+              const nextRole = e.target.value as UserRole;
+              setRole(nextRole);
+              if (['admin', 'sp', 'co'].includes(nextRole)) {
+                setStationId('');
+              }
+            }}
             className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
           >
             {Object.entries(ROLE_LABELS).map(([k, v]) => (
@@ -229,11 +255,48 @@ export function AdminUsersClient({
         </div>
       </form>
 
+      {/* Search & Filter Directory */}
+      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="नाम, ईमेल, थाना या CUG नंबर से खोजें..."
+            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg"
+          />
+        </div>
+        <select
+          value={filterDistrictId}
+          onChange={(e) => setFilterDistrictId(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="">सभी जनपद (All Districts)</option>
+          {districts.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name_hi} ({d.name_en})
+            </option>
+          ))}
+        </select>
+        <select
+          value={filterRole}
+          onChange={(e) => setFilterRole(e.target.value)}
+          className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+        >
+          <option value="">सभी भूमिकाएँ (All Roles)</option>
+          {Object.entries(ROLE_LABELS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.hi} ({v.en})
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
-              <th className="px-4 py-3">Name / Email</th>
+              <th className="px-4 py-3">Name / Email / CUG</th>
               <th className="px-4 py-3">Role / Designation</th>
               <th className="px-4 py-3">Jurisdiction</th>
               <th className="px-4 py-3">Status</th>
@@ -241,11 +304,14 @@ export function AdminUsersClient({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {users.map((u) => (
+            {filteredUsers.map((u) => (
               <tr key={u.id}>
                 <td className="px-4 py-3">
-                  <div className="font-semibold text-slate-900">{u.full_name}</div>
+                  <div className="font-semibold text-slate-900">
+                    {u.full_name} {u.full_name_hi ? `(${u.full_name_hi})` : ''}
+                  </div>
                   <div className="text-[11px] text-slate-500">{u.email}</div>
+                  {u.phone && <div className="text-[11px] text-blue-800 font-medium">CUG: {u.phone}</div>}
                 </td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-900 font-medium">

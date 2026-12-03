@@ -20,6 +20,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const caseNumber = searchParams.get('case_number')?.trim() ?? '';
   const section = searchParams.get('section')?.trim() ?? '';
+  const districtId = searchParams.get('district_id')?.trim() ?? '';
   const policeStationId = searchParams.get('police_station_id')?.trim() ?? '';
   const village = searchParams.get('village')?.trim() ?? '';
   const complainantName = searchParams.get('complainant')?.trim() ?? '';
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
 
   if (caseNumber) query = query.ilike('case_number', `%${caseNumber}%`);
   if (section) query = query.eq('applicable_provision', section);
+  if (districtId) query = query.eq('district_id', districtId);
   if (policeStationId) query = query.eq('police_station_id', policeStationId);
   if (status) query = query.eq('status', status);
   if (dateFrom) query = query.gte('complaint_date', dateFrom);

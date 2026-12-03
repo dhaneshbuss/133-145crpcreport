@@ -82,11 +82,11 @@ export function CaseWorkspaceClient({
             </span>
             {caseData.provision_verified ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {prov.actShortEn.split(',')[0]} {prov.sectionNumber} Verified
+                <CheckCircle2 className="w-3.5 h-3.5" /> {prov.badgeHi} (सत्यापित)
               </span>
             ) : (
               <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
-                {prov.actShortEn.split(',')[0]} {prov.sectionNumber} (Unverified)
+                {prov.badgeHi} (सत्यापन लम्बित)
               </span>
             )}
           </div>

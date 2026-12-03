@@ -2,14 +2,14 @@ import React from 'react';
 import { DashboardClient } from '@/components/DashboardClient';
 import { computeDashboardMetrics } from '@/lib/services/case-service';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import type { PoliceStation, WorkflowStatus } from '@/types/database';
+import type { District, PoliceStation, WorkflowStatus } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   const supabase = await createServerSupabaseClient();
 
-  const [casesRes, stationsRes] = await Promise.all([
+  const [casesRes, districtsRes, stationsRes] = await Promise.all([
     supabase
       .from('cases')
       .select(
@@ -30,6 +30,7 @@ export default async function DashboardPage() {
       )
       .eq('is_deleted', false)
       .order('created_at', { ascending: false }),
+    supabase.from('districts').select('*').eq('is_active', true).order('name_en'),
     supabase.from('police_stations').select('*').eq('is_active', true).order('name_en'),
   ]);
 
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
     <DashboardClient
       initialCases={cases}
       initialMetrics={metrics}
+      districts={(districtsRes.data ?? []) as District[]}
       policeStations={(stationsRes.data ?? []) as PoliceStation[]}
     />
   );
