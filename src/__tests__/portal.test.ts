@@ -322,6 +322,19 @@ describe('Input Validation Schemas', () => {
 
     expect(partyInputSchema.safeParse({ ...baseParty, name: '123456' }).success).toBe(false);
     expect(partyInputSchema.safeParse({ ...baseParty, name: '@@@###' }).success).toBe(false);
+    expect(partyInputSchema.safeParse({ ...baseParty, name: '०००' }).success).toBe(false);
+    expect(
+      partyInputSchema.safeParse({
+        ...baseParty,
+        father_or_husband_name: 'स्व० रामलखन यादव',
+      }).success
+    ).toBe(true);
+    expect(
+      partyInputSchema.safeParse({
+        ...baseParty,
+        father_or_husband_name: 'स्व॰ रामलखन यादव',
+      }).success
+    ).toBe(true);
     expect(partyInputSchema.safeParse({ ...baseParty, age: -5 }).success).toBe(false);
     expect(partyInputSchema.safeParse({ ...baseParty, age: 150 }).success).toBe(false);
     expect(partyInputSchema.safeParse({ ...baseParty, age: 42 }).success).toBe(true);

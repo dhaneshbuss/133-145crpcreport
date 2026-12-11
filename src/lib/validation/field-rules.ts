@@ -1,7 +1,7 @@
 export const MOBILE_REGEX = /^[6-9]\d{9}$/;
-export const PERSON_NAME_REGEX = /^[\p{L}\p{M}\s.'-]+$/u;
+export const PERSON_NAME_REGEX = /^[\p{L}\p{M}\s.'()\u0970\u0966-]+$/u;
 export const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-export const REF_NUMBER_REGEX = /^[\p{L}\p{N}\s/\\._-]+$/u;
+export const REF_NUMBER_REGEX = /^[\p{L}\p{M}\p{N}\s/\\._\u0970-]+$/u;
 
 export function sanitizeMobileInput(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 10);
