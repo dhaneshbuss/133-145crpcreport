@@ -1,10 +1,17 @@
 import React from 'react';
-import { Shield, Database, KeyRound, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { Shield, Database, KeyRound, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { getSupabasePublicConfig, getSupabaseServiceRoleKey } from '@/lib/supabase/env';
 
 export const dynamic = 'force-dynamic';
 
-export default function SetupPage() {
+export default async function SetupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  const { reason } = await searchParams;
+  const isUnreachable = reason === 'supabase_unreachable';
   const pub = getSupabasePublicConfig();
   const hasUrl = Boolean(pub.url && pub.url.startsWith('http') && !pub.url.includes('your-project-ref'));
   const hasPublicKey = Boolean(pub.anonKey && !pub.anonKey.includes('your-supabase-anon-key'));
@@ -22,6 +29,25 @@ export default function SetupPage() {
         </div>
 
         <div className="p-6 space-y-5 text-sm text-slate-700">
+          {isUnreachable && (
+            <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs space-y-2">
+              <div className="font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Supabase सर्वर अनुपलब्ध / Paused (Supabase Unreachable)</span>
+              </div>
+              <p>
+                आपका Supabase प्रोजेक्ट (<code>{pub.url}</code>) अभी उत्तर नहीं दे रहा है (संभवतः Supabase Free Tier में 7 दिन निष्क्रिय रहने से <strong>Paused</strong> हो गया है)।
+              </p>
+              <p>
+                <strong>समाधान:</strong> Supabase Dashboard (<code>supabase.com/dashboard</code>) में जाकर इस प्रोजेक्ट पर <strong>Restore project</strong> दबाएँ, फिर{' '}
+                <Link href="/login" className="underline font-semibold">
+                  यहाँ क्लिक कर पुनः लॉगिन करें
+                </Link>
+                ।
+              </p>
+            </div>
+          )}
+
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
             Production authentication and database access are strictly wired to Supabase (no simulated login or mock data).
             Configure these variables in <code>.env.local</code> (local) or <strong>Vercel → Settings → Environment Variables</strong> and redeploy.
