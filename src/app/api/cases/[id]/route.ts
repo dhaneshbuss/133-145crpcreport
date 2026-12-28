@@ -138,9 +138,10 @@ export async function PATCH(
   }
 
   if (payload.complainants) {
-    await supabase.from('complainants').delete().eq('case_id', id);
+    const { error: delErr } = await supabase.from('complainants').delete().eq('case_id', id);
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
     if (payload.complainants.length > 0) {
-      await supabase.from('complainants').insert(
+      const { error: insErr } = await supabase.from('complainants').insert(
         payload.complainants.map((c, idx) => ({
           case_id: id,
           party_role: c.party_role,
@@ -154,13 +155,15 @@ export async function PATCH(
           is_primary: idx === 0,
         }))
       );
+      if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
   }
 
   if (payload.opposite_parties) {
-    await supabase.from('opposite_parties').delete().eq('case_id', id);
+    const { error: delErr } = await supabase.from('opposite_parties').delete().eq('case_id', id);
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
     if (payload.opposite_parties.length > 0) {
-      await supabase.from('opposite_parties').insert(
+      const { error: insErr } = await supabase.from('opposite_parties').insert(
         payload.opposite_parties.map((o, idx) => ({
           case_id: id,
           party_role: o.party_role,
@@ -175,39 +178,44 @@ export async function PATCH(
           is_primary: idx === 0,
         }))
       );
+      if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
   }
 
   if (payload.disputed_property) {
-    await supabase
+    const { error: propErr } = await supabase
       .from('disputed_properties')
       .upsert({ case_id: id, ...payload.disputed_property }, { onConflict: 'case_id' });
+    if (propErr) return NextResponse.json({ error: propErr.message }, { status: 500 });
   }
 
   if (payload.spot_inspection) {
     const existingInsp = existing.spot_inspections?.[0];
     if (existingInsp) {
-      await supabase
+      const { error: inspErr } = await supabase
         .from('spot_inspections')
         .update({
           ...payload.spot_inspection,
           inspection_datetime: payload.spot_inspection.inspection_datetime || null,
         })
         .eq('id', existingInsp.id);
+      if (inspErr) return NextResponse.json({ error: inspErr.message }, { status: 500 });
     } else {
-      await supabase.from('spot_inspections').insert({
+      const { error: inspErr } = await supabase.from('spot_inspections').insert({
         case_id: id,
         ...payload.spot_inspection,
         inspection_datetime: payload.spot_inspection.inspection_datetime || null,
         created_by: ctx.userId,
       });
+      if (inspErr) return NextResponse.json({ error: inspErr.message }, { status: 500 });
     }
   }
 
   if (payload.witnesses) {
-    await supabase.from('witness_details').delete().eq('case_id', id);
+    const { error: delErr } = await supabase.from('witness_details').delete().eq('case_id', id);
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
     if (payload.witnesses.length > 0) {
-      await supabase.from('witness_details').insert(
+      const { error: insErr } = await supabase.from('witness_details').insert(
         payload.witnesses.map((w) => ({
           case_id: id,
           name: w.name,
@@ -220,13 +228,15 @@ export async function PATCH(
           present_at_spot_inspection: w.present_at_spot_inspection,
         }))
       );
+      if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
   }
 
   if (payload.statements) {
-    await supabase.from('witness_statements').delete().eq('case_id', id);
+    const { error: delErr } = await supabase.from('witness_statements').delete().eq('case_id', id);
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
     if (payload.statements.length > 0) {
-      await supabase.from('witness_statements').insert(
+      const { error: insErr } = await supabase.from('witness_statements').insert(
         payload.statements.map((s) => ({
           case_id: id,
           speaker_name: s.speaker_name,
@@ -237,6 +247,7 @@ export async function PATCH(
           recorded_by: ctx.userId,
         }))
       );
+      if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
   }
 
@@ -247,12 +258,13 @@ export async function PATCH(
         { status: 403 }
       );
     }
-    await supabase
+    const { error: findErr } = await supabase
       .from('police_findings')
       .upsert(
         { case_id: id, ...payload.police_findings, prepared_by: ctx.userId },
         { onConflict: 'case_id' }
       );
+    if (findErr) return NextResponse.json({ error: findErr.message }, { status: 500 });
   }
 
   await writeAuditLog({

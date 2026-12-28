@@ -184,7 +184,7 @@ export async function POST(request: Request) {
 
   const caseId = createdCase.id as string;
 
-  await Promise.all([
+  const childResults = await Promise.all([
     supabase.from('complainants').insert(
       payload.complainants.map((c, idx) => ({
         case_id: caseId,
@@ -216,13 +216,13 @@ export async function POST(request: Request) {
             is_primary: idx === 0,
           }))
         )
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     payload.disputed_property
       ? supabase.from('disputed_properties').insert({
           case_id: caseId,
           ...payload.disputed_property,
         })
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     payload.spot_inspection
       ? supabase.from('spot_inspections').insert({
           case_id: caseId,
@@ -230,7 +230,7 @@ export async function POST(request: Request) {
           inspection_datetime: payload.spot_inspection.inspection_datetime || null,
           created_by: ctx.userId,
         })
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     payload.witnesses.length > 0
       ? supabase.from('witness_details').insert(
           payload.witnesses.map((w) => ({
@@ -245,7 +245,7 @@ export async function POST(request: Request) {
             present_at_spot_inspection: w.present_at_spot_inspection,
           }))
         )
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     payload.statements.length > 0
       ? supabase.from('witness_statements').insert(
           payload.statements.map((s) => ({
@@ -258,14 +258,14 @@ export async function POST(request: Request) {
             recorded_by: ctx.userId,
           }))
         )
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     payload.police_findings
       ? supabase.from('police_findings').insert({
           case_id: caseId,
           ...payload.police_findings,
           prepared_by: ctx.userId,
         })
-      : Promise.resolve(),
+      : Promise.resolve({ error: null }),
     supabase.from('workflow_history').insert({
       case_id: caseId,
       from_status: 'new_case',
@@ -276,6 +276,15 @@ export async function POST(request: Request) {
       acted_by_role: ctx.profile.role,
     }),
   ]);
+
+  const childError = childResults.find((res) => res && 'error' in res && res.error)?.error;
+  if (childError) {
+    await supabase.from('cases').delete().eq('id', caseId);
+    return NextResponse.json(
+      { error: `Failed to save case details: ${childError.message}` },
+      { status: 500 }
+    );
+  }
 
   await writeAuditLog({
     actorId: ctx.userId,

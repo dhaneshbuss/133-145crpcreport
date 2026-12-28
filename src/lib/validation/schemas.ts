@@ -85,9 +85,24 @@ const referenceNumberSchema = z
     message: 'वैध संख्या दर्ज करें / Enter a valid alphanumeric reference number',
   });
 
+export const partyRoleSchema = z.enum([
+  'complainant',
+  'first_party',
+  'interested_first_party',
+  'opposite_party',
+  'second_party',
+  'additional_interested_party',
+]);
+export const complainantRoleSchema = z.enum(['complainant', 'first_party', 'interested_first_party']);
+export const oppositePartyRoleSchema = z.enum([
+  'opposite_party',
+  'second_party',
+  'additional_interested_party',
+]);
+
 export const partyInputSchema = z.object({
   id: z.string().uuid().optional(),
-  party_role: z.string().min(1),
+  party_role: partyRoleSchema,
   name: personNameSchema,
   father_or_husband_name: optionalPersonNameSchema,
   father_name: optionalPersonNameSchema,
@@ -212,8 +227,13 @@ export const casePayloadSchema = z.object({
   dispute_history: z.record(z.unknown()).optional().default({}),
   actual_possession_details: z.record(z.unknown()).optional().default({}),
   breach_of_peace_assessment: z.record(z.unknown()).optional().default({}),
-  complainants: z.array(partyInputSchema).min(1, 'At least one complainant / first party is required'),
-  opposite_parties: z.array(partyInputSchema).optional().default([]),
+  complainants: z
+    .array(partyInputSchema.extend({ party_role: complainantRoleSchema }))
+    .min(1, 'At least one complainant / first party is required'),
+  opposite_parties: z
+    .array(partyInputSchema.extend({ party_role: oppositePartyRoleSchema }))
+    .optional()
+    .default([]),
   disputed_property: disputedPropertySchema.optional().nullable(),
   spot_inspection: spotInspectionSchema.optional().nullable(),
   witnesses: z.array(witnessDetailSchema).optional().default([]),
